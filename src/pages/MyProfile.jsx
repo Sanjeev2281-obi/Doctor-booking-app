@@ -2,12 +2,12 @@ import React, { useEffect, useState } from 'react';
 
 function MyProfile() {
 
-  const API_BASE_URL = "https://doctor-backend-5-2r6g.onrender.com";
+  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
   const loggedUser = JSON.parse(localStorage.getItem("loggedInUser"));
 
   const [user, setUser] = useState({
     name: "",
-    email: loggedUser?.email || "",  // ← fix 1: set email immediately
+    email: loggedUser?.email || "",  
     phone: "",
     address: { line1: "", line2: "" },
     image: "https://thumbs.dreamstime.com/b/default-avatar-profile-icon-vector-social-media-user-image-182145777.jpg",

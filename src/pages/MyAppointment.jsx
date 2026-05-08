@@ -11,7 +11,7 @@ function PaymentModal({ appointment, onClose, onSuccess }) {
   const [upi, setUpi] = useState('');
   const [processing, setProcessing] = useState(false);
   const [success, setSuccess] = useState(false);
-
+  const [flipped, setFlipped] = useState(false);
   const formatCard = (val) => {
     return val
       .replace(/\D/g, '')
@@ -31,16 +31,16 @@ function PaymentModal({ appointment, onClose, onSuccess }) {
   const handlePay = async () => {
     setProcessing(true);
 
-    // fake payment delay
+    
     await new Promise((r) => setTimeout(r, 2000));
 
     setProcessing(false);
     setSuccess(true);
 
-    // success animation delay
+    
     await new Promise((r) => setTimeout(r, 1500));
 
-    // call parent function
+    
     onSuccess();
   };
 
@@ -78,7 +78,7 @@ function PaymentModal({ appointment, onClose, onSuccess }) {
           .pay-input::placeholder { color: #bbb; font-family: 'DM Sans', sans-serif; }
         `}</style>
 
-        {/* Header */}
+        
         <div style={{
           background: 'linear-gradient(135deg, #1a1f36 0%, #2563eb 100%)',
           padding: '20px 24px',
@@ -120,7 +120,7 @@ function PaymentModal({ appointment, onClose, onSuccess }) {
         ) : (
           <div style={{ padding: '0 24px 24px' }}>
 
-            {/* Tabs */}
+           
             <div style={{ display: 'flex', borderBottom: '1px solid #f0f0f0', marginBottom: '20px', marginTop: '4px' }}>
               {['card', 'upi', 'netbanking'].map(t => (
                 <button key={t} className={`pay-tab ${tab === t ? 'active' : ''}`} onClick={() => setTab(t)}>
@@ -129,10 +129,10 @@ function PaymentModal({ appointment, onClose, onSuccess }) {
               ))}
             </div>
 
-            {/* Card Tab */}
+            
             {tab === 'card' && (
               <div>
-                {/* Card Preview */}
+                
                 <div style={{
                   background: 'linear-gradient(135deg, #1a1f36, #2563eb)',
                   borderRadius: '12px', padding: '20px',
@@ -347,7 +347,7 @@ function MyAppointment() {
     console.warn("Pay API failed");
   }
 
-  // ✅ Update UI instantly
+ 
   setAppointments(prev =>
     prev.map(app =>
       app.id === selectedAppointment.id
@@ -356,7 +356,7 @@ function MyAppointment() {
     )
   );
 
-  // close modal
+  
   setShowPayment(false);
   setSelectedAppointment(null);
 };

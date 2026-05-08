@@ -8,7 +8,7 @@ function Login() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
 
-  const API_BASE_URL ="https://doctor-backend-5-2r6g.onrender.com/api/auth"
+  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL + '/api/auth';
 
   const fetchWithTimeout = (url, options, timeout = 60000) => {
     return Promise.race([
