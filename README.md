@@ -25,7 +25,7 @@ A responsive doctor booking platform where users can sign up, view available doc
 - 📄 Patient dashboards
 - 🔐 My Profile (with editable fields)
 - 📱 Fully responsive (Mobile + Desktop)
-- ☁️ Hosted on Netlify
+- ☁️ Hosted on Vercel
 
 ---
 
