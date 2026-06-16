@@ -23,20 +23,22 @@ A responsive doctor booking platform where users can sign up, view available doc
 - 👨‍⚕️ View list of doctors with specialization
 - 📅 Book & cancel appointments
 - 📄 Patient dashboards
+-Doctor dashboard
 - 🔐 My Profile (with editable fields)
 - 📱 Fully responsive (Mobile + Desktop)
-- ☁️ Hosted on Netlify
+- ☁️ Hosted on Vercel
 
 ---
 
 ## 🛠️ Tech Stack
 
 - **Frontend:** React, React Router DOM, Tailwind CSS
+-**Backend:** Spring Boot
 - **State Management:** React Hooks
 - **Routing:** React Router
-- **Data Storage:** localStorage
+- **Data Storage:** PostgreSQL
 - **Build Tool:** Vite
-- **Deployment:** Netlify
+- **Deployment:** Vercel
 
 ---
 

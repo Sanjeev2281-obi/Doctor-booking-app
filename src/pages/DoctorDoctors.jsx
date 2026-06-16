@@ -31,7 +31,6 @@ function DoctorDoctors() {
   useEffect(() => {
     fetchDoctors();
   }, []);
-
   if (loading) {
     return (
       <div className="p-8 text-center text-zinc-400">

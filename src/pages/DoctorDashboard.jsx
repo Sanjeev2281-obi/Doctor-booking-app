@@ -41,7 +41,7 @@ function DoctorDashboard() {
       const token = localStorage.getItem("token");
       const res = await fetch(`${API_BASE_URL}/api/doctors/${user.id}/dashboard`, {
         method: "GET",
-        headers: {
+        headers:{
           "Content-Type": "application/json",
           ...(token ? { "Authorization": `Bearer ${token}` } : {})
         }
