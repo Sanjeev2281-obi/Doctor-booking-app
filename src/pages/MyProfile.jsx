@@ -24,10 +24,14 @@ function MyProfile() {
     localStorage.setItem(cachedKey, JSON.stringify(user));
 
     try {
+      const token = localStorage.getItem("token");
       const res = await fetch(`${API_BASE_URL}/api/profile/${encodeURIComponent(user.email)}`,  // ← fix 2: encode email
         {
           method: "PUT",
-          headers: { "Content-Type": "application/json" },
+          headers: { 
+            "Content-Type": "application/json",
+            ...(token ? { "Authorization": `Bearer ${token}` } : {})
+          },
           body: JSON.stringify(user),
         }
       );
@@ -55,7 +59,12 @@ function MyProfile() {
       setUser(JSON.parse(localProfile));
     }
 
-    fetch(`${API_BASE_URL}/api/profile/${encodeURIComponent(loggedUser.email)}`) // ← fix 3: encode email
+    const token = localStorage.getItem("token");
+    fetch(`${API_BASE_URL}/api/profile/${encodeURIComponent(loggedUser.email)}`, {
+      headers: {
+        ...(token ? { "Authorization": `Bearer ${token}` } : {})
+      }
+    }) // ← fix 3: encode email
       .then(res => {
         if (!res.ok) throw new Error("Server down");
         return res.json();

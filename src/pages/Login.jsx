@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 
 function Login() {
-  const [state, setState] = useState("signup");
+  const [state, setState] = useState("signup"); // signup or login
+  const [loginRole, setLoginRole] = useState("PATIENT"); // PATIENT or DOCTOR (only applies to login state)
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
@@ -19,6 +20,17 @@ function Login() {
     ]);
   };
 
+  const handleRoleToggle = (role) => {
+    setLoginRole(role);
+    if (role === "DOCTOR") {
+      setEmail("doctor@gmail.com");
+      setPassword("doctor123");
+    } else {
+      setEmail("");
+      setPassword("");
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setMessage('');
@@ -34,7 +46,7 @@ function Login() {
     }
 
     setLoading(true);
-    setMessage("Server may be waking up... Please wait 20-30 seconds.");
+    setMessage("Connecting to server... Please wait.");
 
     try {
       const endpoint = state === "signup" ? "/signup" : "/login";
@@ -51,59 +63,110 @@ function Login() {
 
       if (!res.ok) {
         const errorText = await res.text();
-        throw new Error(errorText || "Something went wrong");
+        throw new Error(errorText || "Invalid credentials or email already exists");
       }
 
-       const data = await res.json();
+      const data = await res.json();
 
+      if (state === "signup") {
+        setMessage("Account created successfully! Please login.");
+        setState("login");
+        setLoginRole("PATIENT");
+        setEmail(user.email);
+        setPassword("");
+        setName("");
+      } else {
+        // Successful login
+        localStorage.setItem("token", data.token || "");  
+        localStorage.setItem("user", JSON.stringify(data.user || {}));
+        localStorage.setItem("role", data.user?.role || "PATIENT");
+        localStorage.setItem("loggedInUser", JSON.stringify(data.user || {})); // compatibility for patient flows
+        localStorage.removeItem("profile"); 
 
-   localStorage.setItem("token", data.token || "");  
-   localStorage.removeItem("profile"); 
-   localStorage.setItem("loggedInUser", JSON.stringify(data));  // <- add this line
+        setMessage("Login successful! Redirecting...");
 
-
-      setMessage(state === "signup"
-        ? "Account created successfully!"
-        : "Login successful!"
-      );
-
-      setTimeout(() => {
-        window.location.href = "/";
-      }, 1500);
+        setTimeout(() => {
+          if (data.user?.role === "DOCTOR") {
+            window.location.href = "/doctor-dashboard";
+          } else {
+            window.location.href = "/my-appointment";
+          }
+        }, 1200);
+      }
 
     } catch (err) {
-  console.error(err);
-
-  if (err.message.includes("Email already exists")) {
-    alert("This email is already registered. Please login instead.");
-  } 
-  else if (err.message.includes("Invalid credentials")) {
-    alert("Wrong email or password.");
-  }
-  else {
-    setMessage(err.message || "Server unavailable. Please try again.");
-  }
-}finally {
+      console.error(err);
+      if (err.message.includes("Email already exists")) {
+        alert("This email is already registered. Please login instead.");
+      } else if (err.message.includes("Invalid credentials") || err.message.includes("401")) {
+        alert("Wrong email or password.");
+      } else {
+        setMessage(err.message || "Authentication failed. Please verify credentials.");
+      }
+    } finally {
       setLoading(false);
     }
   };
 
   return (
-    <form className="min-h-[80vh] flex items-center" onSubmit={handleSubmit}>
-      <div className="flex flex-col gap-3 items-start p-8 m-auto min-w-[340px] sm:min-w-96 border border-gray-300 rounded-xl text-zinc-800 text-sm shadow-lg">
-        
-        <p className="text-2xl font-semibold">
-          {state === 'signup' ? "Create Account" : "Login"}
-        </p>
+    <div className="min-h-[80vh] flex items-center justify-center py-10 px-4">
+      <form 
+        className="flex flex-col gap-4 items-start p-8 m-auto w-full max-w-[420px] border border-gray-200 rounded-2xl text-zinc-700 text-sm shadow-xl bg-white"
+        onSubmit={handleSubmit}
+      >
+        <div className="w-full text-center mb-2">
+          <p className="text-3xl font-extrabold text-blue-600 tracking-tight">
+            {state === 'signup' ? "Create Account" : "Welcome Back"}
+          </p>
+          <p className="text-zinc-400 mt-1">
+            {state === "signup" ? "Sign up to book appointments" : "Log in to access your dashboard"}
+          </p>
+        </div>
 
-        <p>Please {state === "signup" ? "sign up" : "log in"} to book appointment</p>
+        {/* Login Role Toggle Tabs (Only shown in Login state) */}
+        {state === "login" && (
+          <div className="flex w-full bg-zinc-100 p-1.5 rounded-xl mb-4 border border-zinc-200">
+            <button
+              type="button"
+              onClick={() => handleRoleToggle("PATIENT")}
+              className={`flex-1 py-2 text-center rounded-lg font-medium transition-all ${
+                loginRole === "PATIENT"
+                  ? "bg-white text-blue-600 shadow-sm"
+                  : "text-zinc-500 hover:text-zinc-800"
+              }`}
+            >
+              Patient Login
+            </button>
+            <button
+              type="button"
+              onClick={() => handleRoleToggle("DOCTOR")}
+              className={`flex-1 py-2 text-center rounded-lg font-medium transition-all ${
+                loginRole === "DOCTOR"
+                  ? "bg-white text-blue-600 shadow-sm"
+                  : "text-zinc-500 hover:text-zinc-800"
+              }`}
+            >
+              Doctor Login
+            </button>
+          </div>
+        )}
+
+        {/* Doctor Demo Credentials Notification Block */}
+        {state === "login" && loginRole === "DOCTOR" && (
+          <div className="w-full bg-blue-50 border border-blue-200 text-blue-800 p-4 rounded-xl mb-2">
+            <p className="font-semibold text-sm mb-1">👨‍⚕️ Doctor Demo Login Info</p>
+            <p className="text-xs text-blue-700">Email: <span className="font-mono font-bold">doctor@gmail.com</span></p>
+            <p className="text-xs text-blue-700">Password: <span className="font-mono font-bold">doctor123</span></p>
+          </div>
+        )}
 
         {state === "signup" && (
           <div className="w-full">
-            <p>Full Name</p>
+            <label className="block text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-1">Full Name</label>
             <input
-              className="border border-zinc-400 rounded w-full p-2 mt-1"
+              className="border border-zinc-300 rounded-lg w-full p-2.5 outline-none focus:border-blue-500 transition"
               type="text"
+              placeholder="e.g. Sanjeev"
               onChange={(e) => setName(e.target.value)}
               value={name}
               required
@@ -112,21 +175,23 @@ function Login() {
         )}
 
         <div className="w-full">
-          <p>Email</p>
+          <label className="block text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-1">Email Address</label>
           <input
-            className="border border-zinc-400 rounded w-full p-2 mt-1"
+            className="border border-zinc-300 rounded-lg w-full p-2.5 outline-none focus:border-blue-500 transition"
             type="email"
+            placeholder="name@email.com"
             onChange={(e) => setEmail(e.target.value)}
             value={email}
             required
           />
         </div>
 
-        <div className="w-full">
-          <p>Password</p>
+        <div className="w-full mb-2">
+          <label className="block text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-1">Password</label>
           <input
-            className="border border-zinc-400 rounded w-full p-2 mt-1"
+            className="border border-zinc-300 rounded-lg w-full p-2.5 outline-none focus:border-blue-500 transition"
             type="password"
+            placeholder="••••••••"
             onChange={(e) => setPassword(e.target.value)}
             value={password}
             required
@@ -134,46 +199,59 @@ function Login() {
         </div>
 
         {message && (
-          <p className="text-sm text-blue-600">{message}</p>
+          <p className="text-sm font-medium text-blue-600 bg-blue-50 w-full p-2 rounded-lg text-center animate-pulse">
+            {message}
+          </p>
         )}
 
         <button
           type="submit"
           disabled={loading}
-          className={`w-full p-2 mt-1 rounded text-base text-white ${
-            loading ? "bg-gray-400 cursor-not-allowed" : "bg-blue-600 cursor-pointer"
+          className={`w-full p-3 rounded-xl text-base font-semibold text-white shadow-md transition-all ${
+            loading ? "bg-gray-400 cursor-not-allowed" : "bg-blue-600 hover:bg-blue-700 hover:shadow-lg active:scale-95 cursor-pointer"
           }`}
         >
           {loading
             ? "Please wait..."
             : state === "signup"
               ? "Create Account"
-              : "Login"}
+              : `Login as ${loginRole === "DOCTOR" ? "Doctor" : "Patient"}`}
         </button>
 
-        {state === "signup" ? (
-          <p>
-            Already have account?{" "}
-            <span
-              onClick={() => setState("login")}
-              className="text-blue-600 underline cursor-pointer"
-            >
-              Login here
-            </span>
-          </p>
-        ) : (
-          <p>
-            Create a new account?{" "}
-            <span
-              onClick={() => setState("signup")}
-              className="text-blue-600 underline cursor-pointer"
-            >
-              Click here
-            </span>
-          </p>
-        )}
-      </div>
-    </form>
+        <div className="w-full text-center mt-3 pt-3 border-t border-zinc-100">
+          {state === "signup" ? (
+            <p className="text-zinc-500">
+              Already have an account?{" "}
+              <span
+                onClick={() => {
+                  setState("login");
+                  setMessage("");
+                }}
+                className="text-blue-600 font-bold hover:underline cursor-pointer ml-1"
+              >
+                Login here
+              </span>
+            </p>
+          ) : (
+            <p className="text-zinc-500">
+              New to our clinic?{" "}
+              <span
+                onClick={() => {
+                  setState("signup");
+                  setLoginRole("PATIENT");
+                  setMessage("");
+                  setEmail("");
+                  setPassword("");
+                }}
+                className="text-blue-600 font-bold hover:underline cursor-pointer ml-1"
+              >
+                Create an account
+              </span>
+            </p>
+          )}
+        </div>
+      </form>
+    </div>
   );
 }
 

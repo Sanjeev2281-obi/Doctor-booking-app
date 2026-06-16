@@ -12,6 +12,7 @@ function Appointment() {
     const [docSlot, setDocSlot] = useState([])
     const [slotIndex, setSlotIndex] = useState(0)
     const [slotTime, setSlotTime] = useState("")
+    const [bookingLoading, setBookingLoading] = useState(false);
    
     const navigate = useNavigate();
     const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
@@ -85,18 +86,22 @@ function Appointment() {
         }
 
         const appointment = {
+            patient: { id: user.id },
+            doctor: { id: docInfo.id },
             userEmail: user.email,
-            doctorName: docInfo.name,
-            doctorImage: docInfo.image,
             date: docSlot[slotIndex][0].datetime.toDateString(), // send as string
-            time: slotTime,
-            status: "unpaid",
+            time: slotTime
         };
 
+        setBookingLoading(true);
         try {
+            const token = localStorage.getItem("token");
             const res = await fetch(`${API_BASE_URL}/api/appointments`, {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: { 
+                    "Content-Type": "application/json",
+                    ...(token ? { "Authorization": `Bearer ${token}` } : {})
+                },
                 body: JSON.stringify(appointment),
             });
 
@@ -115,6 +120,8 @@ function Appointment() {
             localAppointments.push(appointment);
             saveLocalAppointments(localAppointments);
             alert("Appointment saved locally (server offline)");
+        } finally {
+            setBookingLoading(false);
         }
 
     };
@@ -172,10 +179,19 @@ function Appointment() {
                                 ))}
                         </div>
                         <button
-                            className="bg-blue-700 cursor-pointer text-white text-sm font-light px-14 py-3 rounded-full my-6"
+                            className={`text-white text-sm font-light px-14 py-3 rounded-full my-6 transition-all ${
+                                bookingLoading ? "bg-gray-400 cursor-not-allowed" : "bg-blue-700 hover:bg-blue-800 cursor-pointer"
+                            }`}
                             onClick={handleBooking}
+                            disabled={bookingLoading}
                         >
-                            Book an Appointment
+                            {bookingLoading ? (
+                                <span className="flex items-center justify-center gap-2">
+                                    <span className="inline-block animate-spin">⏳</span> Booking Appointment...
+                                </span>
+                            ) : (
+                                "Book an Appointment"
+                            )}
                         </button>
                     </div>
                 </div>

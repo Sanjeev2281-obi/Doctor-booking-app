@@ -11,8 +11,11 @@ import MyProfile from './pages/MyProfile'
 import MyAppointment from './pages/MyAppointment'
 import AppContextProvider from './context/AppContext.jsx'
 import Appointment from './pages/Appointment.jsx'
+import ProtectedRoute from './components/ProtectedRoute.jsx'
+import DoctorDashboard from './pages/DoctorDashboard.jsx'
+import DoctorDoctors from './pages/DoctorDoctors.jsx'
+import DoctorProfile from './pages/DoctorProfile.jsx'
 import './index.css'
-import Footer from './components/Footer.jsx'
 
 const router = createBrowserRouter([
   {
@@ -25,19 +28,39 @@ const router = createBrowserRouter([
       { path: '/doctors', element: <Doctors /> },
       { path: '/doctors/:speciality', element: <Doctors /> },
       { path: '/login', element: <Login /> },
-      { path: '/my-profile', element: <MyProfile /> },
-      { path: '/my-appointment', element: <MyAppointment /> },
-      { path: '/my-appointment/:docId', element: <Appointment /> },
-     
+      
+      // Protected Patient Routes
+      {
+        element: <ProtectedRoute allowedRoles={['PATIENT']} />,
+        children: [
+          { path: '/my-profile', element: <MyProfile /> },
+          { path: '/my-appointment', element: <MyAppointment /> },
+          { path: '/my-appointment/:docId', element: <Appointment /> },
+        ]
+      }
     ],
-    
   },
+  
+  // Protected Doctor Dashboard Routes
+  {
+    element: <ProtectedRoute allowedRoles={['DOCTOR']} />,
+    children: [
+      {
+        path: '/doctor-dashboard',
+        element: <DoctorDashboard />,
+        children: [
+          { path: 'doctors', element: <DoctorDoctors /> },
+          { path: 'profile', element: <DoctorProfile /> }
+        ]
+      }
+    ]
+  }
 ])
 
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <AppContextProvider>
-    <RouterProvider router={router} />
+      <RouterProvider router={router} />
     </AppContextProvider>
   </React.StrictMode>
 )

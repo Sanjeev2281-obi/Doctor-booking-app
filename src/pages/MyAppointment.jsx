@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { assets, doctorImages } from '../assets/assets';
 
 // Razorpay-style Payment Modal
 function PaymentModal({ appointment, onClose, onSuccess }) {
@@ -300,8 +301,13 @@ function MyAppointment() {
     const user = JSON.parse(localStorage.getItem("loggedInUser"));
     if (!user || !user.email) { setAppointments([]); return; }
     try {
+      const token = localStorage.getItem("token");
       const res = await fetch(`${API_BASE_URL}/api/appointments/${user.email}`, {
-        method: "GET", headers: { "Content-Type": "application/json" },
+        method: "GET",
+        headers: { 
+          "Content-Type": "application/json",
+          ...(token ? { "Authorization": `Bearer ${token}` } : {})
+        },
       });
       if (!res.ok) throw new Error(await res.text());
       const data = await res.json();
@@ -321,8 +327,13 @@ function MyAppointment() {
     const user = JSON.parse(localStorage.getItem("loggedInUser"));
     if (!user) return;
     try {
+      const token = localStorage.getItem("token");
       const res = await fetch(`${API_BASE_URL}/api/appointments/${id}`, {
-        method: "DELETE", headers: { "Content-Type": "application/json" },
+        method: "DELETE",
+        headers: { 
+          "Content-Type": "application/json",
+          ...(token ? { "Authorization": `Bearer ${token}` } : {})
+        },
       });
       if (res.ok) { alert("Appointment cancelled!"); fetchAppointments(); }
       else throw new Error(await res.text());
@@ -339,8 +350,12 @@ function MyAppointment() {
   if (!selectedAppointment) return;
 
   try {
+    const token = localStorage.getItem("token");
     await fetch(`${API_BASE_URL}/api/appointments/pay/${selectedAppointment.id}`, {
-      method: "PUT"
+      method: "PUT",
+      headers: {
+        ...(token ? { "Authorization": `Bearer ${token}` } : {})
+      }
     });
   // eslint-disable-next-line no-unused-vars
   } catch (e) {
@@ -376,7 +391,11 @@ function MyAppointment() {
           return (
             <div key={item.id} className="grid grid-cols-[1fr_2fr] gap-4 sm:flex sm:gap-6 py-2 border-b border-gray-300">
               <div>
-                <img className="bg-indigo-50 w-32" src={item.doctorImage} alt="" />
+                <img 
+                  className="bg-indigo-50 w-32 object-cover" 
+                  src={(item.doctorImage && doctorImages[item.doctorImage]) ? doctorImages[item.doctorImage] : (item.doctorImage || assets.profile_pic)} 
+                  alt="" 
+                />
               </div>
               <div className="flex-1 text-sm text-zinc-700">
                 <p className="text-neutral-800 font-semibold">{item.doctorName}</p>
