@@ -57,6 +57,10 @@ function DoctorDashboard() {
           paidAppointments: data.paidAppointments || 0,
           unpaidAppointments: data.unpaidAppointments || 0
         });
+      } else if (res.status === 401) {
+        handleLogout();
+      } else if (res.status === 403) {
+        console.warn("Access denied to doctor dashboard");
       } else {
         console.warn("Failed to fetch dashboard statistics from backend");
       }

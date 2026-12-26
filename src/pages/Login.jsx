@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 function Login() {
+  const navigate = useNavigate();
   const [state, setState] = useState("signup"); // signup or login
   const [loginRole, setLoginRole] = useState("PATIENT"); // PATIENT or DOCTOR (only applies to login state)
   const [email, setEmail] = useState('');
@@ -63,18 +65,25 @@ function Login() {
 
       if (!res.ok) {
         const errorText = await res.text();
-        throw new Error(errorText || "Invalid credentials or email already exists");
+        let errorMessage = errorText;
+        try {
+          const parsed = JSON.parse(errorText);
+          if (parsed && typeof parsed.message === "string" && parsed.message.trim()) {
+            errorMessage = parsed.message;
+          }
+        } catch {
+          // keep plain text error
+        }
+        throw new Error(errorMessage || "Invalid credentials or email already exists");
       }
 
       const data = await res.json();
 
       if (state === "signup") {
-        setMessage("Account created successfully! Please login.");
-        setState("login");
-        setLoginRole("PATIENT");
-        setEmail(user.email);
+        setEmail(data.email || email);
         setPassword("");
         setName("");
+        navigate("/");
       } else {
         // Successful login
         localStorage.setItem("token", data.token || "");  
@@ -83,21 +92,19 @@ function Login() {
         localStorage.setItem("loggedInUser", JSON.stringify(data.user || {})); // compatibility for patient flows
         localStorage.removeItem("profile"); 
 
-        setMessage("Login successful! Redirecting...");
-
-        setTimeout(() => {
-          if (data.user?.role === "DOCTOR") {
-            window.location.href = "/doctor-dashboard";
-          } else {
-            window.location.href = "/my-appointment";
-          }
-        }, 1200);
+        if (data.user?.role === "ADMIN") {
+          navigate("/admin-dashboard", { replace: true });
+        } else if (data.user?.role === "DOCTOR") {
+          navigate("/doctor-dashboard", { replace: true });
+        } else {
+          navigate("/my-appointment", { replace: true });
+        }
       }
 
     } catch (err) {
       console.error(err);
-      if (err.message.includes("Email already exists")) {
-        alert("This email is already registered. Please login instead.");
+      if (err.message.includes("Email already exists") || err.message.includes("already exists with this email")) {
+        setMessage(err.message);
       } else if (err.message.includes("Invalid credentials") || err.message.includes("401")) {
         alert("Wrong email or password.");
       } else {

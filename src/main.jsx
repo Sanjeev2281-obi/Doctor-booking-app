@@ -15,6 +15,7 @@ import ProtectedRoute from './components/ProtectedRoute.jsx'
 import DoctorDashboard from './pages/DoctorDashboard.jsx'
 import DoctorDoctors from './pages/DoctorDoctors.jsx'
 import DoctorProfile from './pages/DoctorProfile.jsx'
+import AdminDashboard from './pages/AdminDashboard.jsx'
 import './index.css'
 
 const router = createBrowserRouter([
@@ -53,6 +54,14 @@ const router = createBrowserRouter([
           { path: 'profile', element: <DoctorProfile /> }
         ]
       }
+    ]
+  },
+
+  // Protected Admin Dashboard Route
+  {
+    element: <ProtectedRoute allowedRoles={['ADMIN']} />,
+    children: [
+      { path: '/admin-dashboard', element: <AdminDashboard /> }
     ]
   }
 ])

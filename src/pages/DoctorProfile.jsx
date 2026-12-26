@@ -44,6 +44,12 @@ function DoctorProfile() {
         setLine1(data.address?.line1 || '');
         setLine2(data.address?.line2 || '');
         setAvailable(data.available !== undefined ? data.available : true);
+      } else if (res.status === 401) {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        localStorage.removeItem("role");
+        localStorage.removeItem("loggedInUser");
+        window.location.href = "/login";
       } else {
         console.error("Failed to load doctor profile");
       }
@@ -92,6 +98,14 @@ function DoctorProfile() {
         alert("Profile details saved successfully! ✅");
         setIsEdit(false);
         fetchProfile(); // reload profile
+      } else if (res.status === 401) {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        localStorage.removeItem("role");
+        localStorage.removeItem("loggedInUser");
+        window.location.href = "/login";
+      } else if (res.status === 403) {
+        alert("You do not have permission to update this profile.");
       } else {
         alert("Failed to save profile. Server error.");
       }
