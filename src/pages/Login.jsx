@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 function Login() {
   const navigate = useNavigate();
@@ -24,13 +24,9 @@ function Login() {
 
   const handleRoleToggle = (role) => {
     setLoginRole(role);
-    if (role === "DOCTOR") {
-      setEmail("doctor@gmail.com");
-      setPassword("doctor123");
-    } else {
-      setEmail("");
-      setPassword("");
-    }
+    setMessage('');
+    setEmail("");
+    setPassword("");
   };
 
   const handleSubmit = async (e) => {
@@ -59,7 +55,7 @@ function Login() {
         body: JSON.stringify(
           state === "signup"
             ? { name, email, password }
-            : { email, password }
+            : { email, password, role: loginRole }
         ),
       });
 
@@ -105,8 +101,10 @@ function Login() {
       console.error(err);
       if (err.message.includes("Email already exists") || err.message.includes("already exists with this email")) {
         setMessage(err.message);
+      } else if (err.message.includes("Invalid login role")) {
+        setMessage(err.message);
       } else if (err.message.includes("Invalid credentials") || err.message.includes("401")) {
-        alert("Wrong email or password.");
+        setMessage("Wrong email or password.");
       } else {
         setMessage(err.message || "Authentication failed. Please verify credentials.");
       }
@@ -132,38 +130,40 @@ function Login() {
 
         {/* Login Role Toggle Tabs (Only shown in Login state) */}
         {state === "login" && (
-          <div className="flex w-full bg-zinc-100 p-1.5 rounded-xl mb-4 border border-zinc-200">
+          <div className="flex w-full bg-zinc-100 p-1.5 rounded-xl mb-4 border border-zinc-200 text-xs sm:text-sm">
             <button
               type="button"
               onClick={() => handleRoleToggle("PATIENT")}
-              className={`flex-1 py-2 text-center rounded-lg font-medium transition-all ${
+              className={`flex-1 py-2 text-center rounded-lg font-medium transition-all cursor-pointer ${
                 loginRole === "PATIENT"
                   ? "bg-white text-blue-600 shadow-sm"
                   : "text-zinc-500 hover:text-zinc-800"
               }`}
             >
-              Patient Login
+              Patient
             </button>
             <button
               type="button"
               onClick={() => handleRoleToggle("DOCTOR")}
-              className={`flex-1 py-2 text-center rounded-lg font-medium transition-all ${
+              className={`flex-1 py-2 text-center rounded-lg font-medium transition-all cursor-pointer ${
                 loginRole === "DOCTOR"
                   ? "bg-white text-blue-600 shadow-sm"
                   : "text-zinc-500 hover:text-zinc-800"
               }`}
             >
-              Doctor Login
+              Doctor
             </button>
-          </div>
-        )}
-
-        {/* Doctor Demo Credentials Notification Block */}
-        {state === "login" && loginRole === "DOCTOR" && (
-          <div className="w-full bg-blue-50 border border-blue-200 text-blue-800 p-4 rounded-xl mb-2">
-            <p className="font-semibold text-sm mb-1">👨‍⚕️ Doctor Demo Login Info</p>
-            <p className="text-xs text-blue-700">Email: <span className="font-mono font-bold">doctor@gmail.com</span></p>
-            <p className="text-xs text-blue-700">Password: <span className="font-mono font-bold">doctor123</span></p>
+            <button
+              type="button"
+              onClick={() => handleRoleToggle("ADMIN")}
+              className={`flex-1 py-2 text-center rounded-lg font-medium transition-all cursor-pointer ${
+                loginRole === "ADMIN"
+                  ? "bg-white text-blue-600 shadow-sm"
+                  : "text-zinc-500 hover:text-zinc-800"
+              }`}
+            >
+              Admin
+            </button>
           </div>
         )}
 
@@ -222,7 +222,7 @@ function Login() {
             ? "Please wait..."
             : state === "signup"
               ? "Create Account"
-              : `Login as ${loginRole === "DOCTOR" ? "Doctor" : "Patient"}`}
+              : `Login as ${loginRole === "DOCTOR" ? "Doctor" : loginRole === "ADMIN" ? "Admin" : "Patient"}`}
         </button>
 
         <div className="w-full text-center mt-3 pt-3 border-t border-zinc-100">
@@ -256,6 +256,12 @@ function Login() {
               </span>
             </p>
           )}
+          <p className="text-zinc-500 mt-2 text-xs">
+            Joining as a practitioner?{" "}
+            <Link to="/register-doctor" className="text-blue-600 font-semibold hover:underline">
+              Register as Doctor
+            </Link>
+          </p>
         </div>
       </form>
     </div>

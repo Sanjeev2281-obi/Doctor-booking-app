@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { assets, doctorImages } from '../assets/assets';
+import { assets, doctorImages, specialityData } from '../assets/assets';
 
 function DoctorProfile() {
   const [profile, setProfile] = useState(null);
@@ -8,12 +8,18 @@ function DoctorProfile() {
   
   // Editable fields state
   const [name, setName] = useState('');
+  const [speciality, setSpeciality] = useState('General physician');
+  const [degree, setDegree] = useState('');
+  const [image, setImage] = useState('doc1');
   const [experience, setExperience] = useState('');
   const [fees, setFees] = useState(0);
   const [about, setAbout] = useState('');
   const [line1, setLine1] = useState('');
   const [line2, setLine2] = useState('');
   const [available, setAvailable] = useState(true);
+
+  const imageOptions = Object.keys(doctorImages);
+  const specialityOptions = specialityData.map((s) => s.speciality);
 
   const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
   const user = JSON.parse(localStorage.getItem("user") || "{}");
@@ -38,6 +44,9 @@ function DoctorProfile() {
 
         setProfile(resolvedProfile);
         setName(data.name || '');
+        setSpeciality(data.speciality || 'General physician');
+        setDegree(data.degree || '');
+        setImage(data.image && doctorImages[data.image] ? data.image : 'doc1');
         setExperience(data.experience || '');
         setFees(data.fees !== undefined ? data.fees : 0);
         setAbout(data.about || '');
@@ -68,6 +77,9 @@ function DoctorProfile() {
     if (!user.id) return;
     const updated = {
       name,
+      speciality,
+      degree,
+      image,
       experience,
       fees: Number(fees) || 0,
       about,
@@ -205,9 +217,50 @@ function DoctorProfile() {
               </div>
 
               <div>
-                <span className="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-1">Speciality Degree (Immutable)</span>
-                <p className="text-zinc-800 font-semibold text-sm">{profile.speciality} ({profile.degree})</p>
+                <span className="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-1">Speciality</span>
+                {isEdit ? (
+                  <select
+                    value={speciality}
+                    onChange={e => setSpeciality(e.target.value)}
+                    className="w-full border border-zinc-300 rounded-lg p-2 bg-white outline-none focus:border-blue-500 transition font-medium"
+                  >
+                    {specialityOptions.map(spec => (
+                      <option key={spec} value={spec}>{spec}</option>
+                    ))}
+                  </select>
+                ) : (
+                  <p className="text-zinc-800 font-semibold text-sm">{profile.speciality}</p>
+                )}
               </div>
+
+              <div>
+                <span className="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-1">Degree</span>
+                {isEdit ? (
+                  <input
+                    type="text"
+                    value={degree}
+                    onChange={e => setDegree(e.target.value)}
+                    className="w-full border border-zinc-300 rounded-lg p-2 outline-none focus:border-blue-500 transition font-medium"
+                  />
+                ) : (
+                  <p className="text-zinc-800 font-semibold text-sm">{profile.degree}</p>
+                )}
+              </div>
+
+              {isEdit && (
+                <div>
+                  <span className="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-1">Profile Image</span>
+                  <select
+                    value={image}
+                    onChange={e => setImage(e.target.value)}
+                    className="w-full border border-zinc-300 rounded-lg p-2 bg-white outline-none focus:border-blue-500 transition font-medium"
+                  >
+                    {imageOptions.map(key => (
+                      <option key={key} value={key}>{key}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
 
               <div>
                 <span className="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-1">Standard Fees (₹)</span>

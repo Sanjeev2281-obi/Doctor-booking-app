@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { assets, doctorImages } from '../assets/assets';
+import MockAdBanner from '../components/MockAdBanner';
 
 // Razorpay-style Payment Modal
 function PaymentModal({ appointment, onClose, onSuccess }) {
@@ -399,7 +400,9 @@ function MyAppointment() {
               </div>
               <div className="flex-1 text-sm text-zinc-700">
                 <p className="text-neutral-800 font-semibold">{item.doctorName}</p>
-                <p className="text-sm">Appointment Booked</p>
+                <p className="text-xs font-medium text-blue-600 mt-0.5">
+                  Status: {item.status || 'BOOKED'}
+                </p>
                 <p className="text-neutral-800 font-semibold mt-1">Date & Time:</p>
                 <p className="text-xs mt-1">{item.date} | {item.time}</p>
               </div>
@@ -431,6 +434,8 @@ function MyAppointment() {
           );
         })
       )}
+
+      <MockAdBanner adKey="service" variant="compact" className="mt-6" />
 
       {showPayment && selectedAppointment && (
         <PaymentModal

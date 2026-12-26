@@ -15,6 +15,8 @@ import ProtectedRoute from './components/ProtectedRoute.jsx'
 import DoctorDashboard from './pages/DoctorDashboard.jsx'
 import DoctorDoctors from './pages/DoctorDoctors.jsx'
 import DoctorProfile from './pages/DoctorProfile.jsx'
+import DoctorSubscription from './pages/DoctorSubscription.jsx'
+import RegisterDoctor from './pages/RegisterDoctor.jsx'
 import AdminDashboard from './pages/AdminDashboard.jsx'
 import './index.css'
 
@@ -29,6 +31,7 @@ const router = createBrowserRouter([
       { path: '/doctors', element: <Doctors /> },
       { path: '/doctors/:speciality', element: <Doctors /> },
       { path: '/login', element: <Login /> },
+      { path: '/register-doctor', element: <RegisterDoctor /> },
       
       // Protected Patient Routes
       {
@@ -51,7 +54,8 @@ const router = createBrowserRouter([
         element: <DoctorDashboard />,
         children: [
           { path: 'doctors', element: <DoctorDoctors /> },
-          { path: 'profile', element: <DoctorProfile /> }
+          { path: 'profile', element: <DoctorProfile /> },
+          { path: 'subscription', element: <DoctorSubscription /> }
         ]
       }
     ]

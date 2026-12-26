@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, Link, Outlet, useLocation } from 'react-router-dom';
-import { assets } from '../assets/assets';
+import MockAdBanner from '../components/MockAdBanner';
 
 function DoctorDashboard() {
   const navigate = useNavigate();
@@ -8,6 +8,8 @@ function DoctorDashboard() {
   const [appointments, setAppointments] = useState([]);
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState('ALL');
+  const [updatingId, setUpdatingId] = useState(null);
   const [stats, setStats] = useState({
     totalAppointments: 0,
     todaysAppointments: 0,
@@ -21,8 +23,11 @@ function DoctorDashboard() {
   const user = JSON.parse(localStorage.getItem("user") || "{}");
   const doctorName = user.name || "Dr. Richard James";
 
-  // Check if we are on sub-pages (Doctors or Profile)
-  const isSubPage = location.pathname.includes('/doctors') || location.pathname.includes('/profile');
+  // Check if we are on sub-pages (Doctors, Profile, or Subscription)
+  const isSubPage =
+    location.pathname.includes('/doctors') ||
+    location.pathname.includes('/profile') ||
+    location.pathname.includes('/subscription');
 
   // Handle logout
   const handleLogout = () => {
@@ -75,12 +80,46 @@ function DoctorDashboard() {
     fetchDashboardData();
   }, []);
 
-  // Search appointments
+  const handleUpdateStatus = async (appointmentId, nextStatus) => {
+    const token = localStorage.getItem("token");
+    setUpdatingId(appointmentId);
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/appointments/${appointmentId}/status`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { "Authorization": `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({ status: nextStatus })
+      });
+      if (res.status === 401) {
+        handleLogout();
+        return;
+      }
+      if (res.ok) {
+        const updated = await res.json();
+        setAppointments(prev => prev.map(app => (app.id === appointmentId ? updated : app)));
+      }
+    } catch (err) {
+      console.error("Error updating appointment status:", err);
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  // Search and filter appointments
   const filteredAppointments = appointments.filter(app => {
-    const matchesSearch = 
+    const matchesSearch =
       (app.userEmail || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
       (app.doctorName || '').toLowerCase().includes(searchTerm.toLowerCase());
-    return matchesSearch;
+    const appStatus = (app.status || 'BOOKED').toUpperCase();
+    const matchesStatus =
+      statusFilter === 'ALL' ||
+      (statusFilter === 'PENDING' && appStatus === 'BOOKED') ||
+      (statusFilter === 'UPCOMING' && appStatus === 'CONFIRMED') ||
+      (statusFilter === 'COMPLETED' && appStatus === 'COMPLETED') ||
+      (statusFilter === 'CANCELLED' && (appStatus === 'CANCELLED' || appStatus === 'REJECTED'));
+    return matchesSearch && matchesStatus;
   });
 
   return (
@@ -128,6 +167,16 @@ function DoctorDashboard() {
             >
               👤 Profile
             </Link>
+            <Link
+              to="/doctor-dashboard/subscription"
+              className={`flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-all ${
+                location.pathname.includes('/subscription')
+                  ? "bg-blue-50 text-blue-600"
+                  : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-950"
+              }`}
+            >
+              💎 Subscription
+            </Link>
           </nav>
         </div>
 
@@ -174,10 +223,11 @@ function DoctorDashboard() {
             // Core Dashboard Content
             <div className="flex flex-col gap-6">
               {/* Responsive Layout Navigation on Mobile */}
-              <div className="md:hidden flex bg-white border border-zinc-200 rounded-xl p-1 mb-2">
+              <div className="md:hidden flex bg-white border border-zinc-200 rounded-xl p-1 mb-2 text-xs">
                 <Link to="/doctor-dashboard" className="flex-1 py-2 text-center rounded-lg font-bold bg-blue-50 text-blue-600">📊 Dash</Link>
                 <Link to="/doctor-dashboard/doctors" className="flex-1 py-2 text-center rounded-lg font-medium text-zinc-600">👨‍⚕️ Docs</Link>
                 <Link to="/doctor-dashboard/profile" className="flex-1 py-2 text-center rounded-lg font-medium text-zinc-600">👤 Profile</Link>
+                <Link to="/doctor-dashboard/subscription" className="flex-1 py-2 text-center rounded-lg font-medium text-zinc-600">💎 Plan</Link>
               </div>
 
               {/* Header Title */}
@@ -240,13 +290,26 @@ function DoctorDashboard() {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                      {/* Search */}
+                      {['ALL', 'PENDING', 'UPCOMING', 'COMPLETED', 'CANCELLED'].map(tab => (
+                        <button
+                          key={tab}
+                          type="button"
+                          onClick={() => setStatusFilter(tab)}
+                          className={`text-xs px-2.5 py-1.5 rounded-lg font-medium cursor-pointer transition-colors ${
+                            statusFilter === tab
+                              ? 'bg-blue-600 text-white'
+                              : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'
+                          }`}
+                        >
+                          {tab === 'ALL' ? 'All' : tab.charAt(0) + tab.slice(1).toLowerCase()}
+                        </button>
+                      ))}
                       <input 
                         type="text"
                         placeholder="Search patient email..."
                         value={searchTerm}
                         onChange={e => setSearchTerm(e.target.value)}
-                        className="text-xs border border-zinc-300 rounded-lg p-2 outline-none focus:border-blue-500 w-full sm:w-48 bg-zinc-50"
+                        className="text-xs border border-zinc-300 rounded-lg p-2 outline-none focus:border-blue-500 w-full sm:w-44 bg-zinc-50"
                       />
                     </div>
                   </div>
@@ -257,32 +320,33 @@ function DoctorDashboard() {
                       <thead>
                         <tr className="bg-zinc-50 border-b border-zinc-200">
                           <th className="p-3 text-xs uppercase font-extrabold text-zinc-500 tracking-wider">Patient Email</th>
-                          <th className="p-3 text-xs uppercase font-extrabold text-zinc-500 tracking-wider">Date</th>
-                          <th className="p-3 text-xs uppercase font-extrabold text-zinc-500 tracking-wider">Time</th>
+                          <th className="p-3 text-xs uppercase font-extrabold text-zinc-500 tracking-wider">Date & Time</th>
+                          <th className="p-3 text-xs uppercase font-extrabold text-zinc-500 tracking-wider text-center">Payment</th>
                           <th className="p-3 text-xs uppercase font-extrabold text-zinc-500 tracking-wider text-center">Status</th>
+                          <th className="p-3 text-xs uppercase font-extrabold text-zinc-500 tracking-wider text-right">Actions</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-zinc-100">
                         {loading ? (
                           <tr>
-                            <td colSpan={4} className="p-8 text-center text-zinc-400">
+                            <td colSpan={5} className="p-8 text-center text-zinc-400">
                               <span className="inline-block animate-spin mr-2">⏳</span> Loading appointments from database...
                             </td>
                           </tr>
                         ) : filteredAppointments.length === 0 ? (
                           <tr>
-                            <td colSpan={4} className="p-8 text-center text-zinc-400">
+                            <td colSpan={5} className="p-8 text-center text-zinc-400">
                               No appointments found.
                             </td>
                           </tr>
                         ) : (
                           filteredAppointments.map(app => {
                             const isPaid = app.paymentStatus?.toUpperCase() === "PAID";
+                            const appStatus = (app.status || "BOOKED").toUpperCase();
                             return (
                               <tr key={app.id} className="hover:bg-zinc-50/50 transition-colors">
                                 <td className="p-3 font-semibold text-zinc-900">{app.userEmail}</td>
-                                <td className="p-3 text-zinc-600 font-mono text-xs">{app.date}</td>
-                                <td className="p-3 text-zinc-600 font-mono text-xs">{app.time}</td>
+                                <td className="p-3 text-zinc-600 font-mono text-xs">{app.date} · {app.time}</td>
                                 <td className="p-3 text-center">
                                   <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${
                                     isPaid 
@@ -291,6 +355,53 @@ function DoctorDashboard() {
                                   }`}>
                                     {isPaid ? "PAID" : "UNPAID"}
                                   </span>
+                                </td>
+                                <td className="p-3 text-center">
+                                  <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${
+                                    appStatus === "CONFIRMED"
+                                      ? "bg-blue-50 text-blue-700 border border-blue-200"
+                                      : appStatus === "COMPLETED"
+                                        ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                        : appStatus === "REJECTED" || appStatus === "CANCELLED"
+                                          ? "bg-red-50 text-red-700 border border-red-200"
+                                          : "bg-zinc-100 text-zinc-700 border border-zinc-200"
+                                  }`}>
+                                    {appStatus}
+                                  </span>
+                                </td>
+                                <td className="p-3 text-right">
+                                  <div className="inline-flex items-center gap-1.5">
+                                    {appStatus === "BOOKED" && (
+                                      <>
+                                        <button
+                                          type="button"
+                                          disabled={updatingId === app.id}
+                                          onClick={() => handleUpdateStatus(app.id, "CONFIRMED")}
+                                          className="px-2.5 py-1 rounded-md text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white cursor-pointer disabled:opacity-50"
+                                        >
+                                          Accept
+                                        </button>
+                                        <button
+                                          type="button"
+                                          disabled={updatingId === app.id}
+                                          onClick={() => handleUpdateStatus(app.id, "REJECTED")}
+                                          className="px-2.5 py-1 rounded-md text-xs font-semibold border border-red-200 text-red-600 hover:bg-red-50 cursor-pointer disabled:opacity-50"
+                                        >
+                                          Reject
+                                        </button>
+                                      </>
+                                    )}
+                                    {(appStatus === "BOOKED" || appStatus === "CONFIRMED") && (
+                                      <button
+                                        type="button"
+                                        disabled={updatingId === app.id}
+                                        onClick={() => handleUpdateStatus(app.id, "COMPLETED")}
+                                        className="px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer disabled:opacity-50"
+                                      >
+                                        Complete
+                                      </button>
+                                    )}
+                                  </div>
                                 </td>
                               </tr>
                             );
@@ -362,6 +473,12 @@ function DoctorDashboard() {
                     </div>
                   </div>
                 </div>
+              </div>
+
+              {/* Sponsored Practice Tools */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <MockAdBanner adKey="software" variant="card" />
+                <MockAdBanner adKey="equipment" variant="card" />
               </div>
             </div>
           )}

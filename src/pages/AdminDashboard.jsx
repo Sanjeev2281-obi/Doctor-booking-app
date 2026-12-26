@@ -24,6 +24,7 @@ function AdminDashboard() {
   const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
   const [doctors, setDoctors] = useState([]);
+  const [subscriptionsByDoctorId, setSubscriptionsByDoctorId] = useState({});
   const [stats, setStats] = useState({
     totalDoctors: 0,
     availableDoctors: 0,
@@ -64,11 +65,14 @@ function AdminDashboard() {
 
     setLoading(true);
     try {
-      const [statsRes, doctorsRes] = await Promise.all([
+      const [statsRes, doctorsRes, subsRes] = await Promise.all([
         fetch(`${API_BASE_URL}/api/admin/stats`, {
           headers: { Authorization: `Bearer ${token}` },
         }),
         fetch(`${API_BASE_URL}/api/doctors`),
+        fetch(`${API_BASE_URL}/api/admin/subscriptions`, {
+          headers: { Authorization: `Bearer ${token}` },
+        }),
       ]);
 
       if (statsRes.status === 401) {
@@ -94,6 +98,17 @@ function AdminDashboard() {
       if (doctorsRes.ok) {
         const doctorsData = await doctorsRes.json();
         setDoctors(Array.isArray(doctorsData) ? doctorsData : []);
+      }
+
+      if (subsRes.ok) {
+        const subsData = await subsRes.json();
+        const mapped = {};
+        if (Array.isArray(subsData)) {
+          subsData.forEach((s) => {
+            mapped[s.doctorId] = s;
+          });
+        }
+        setSubscriptionsByDoctorId(mapped);
       }
     } catch {
       setFeedback({ type: 'error', message: 'Unable to load admin dashboard data.' });
@@ -552,6 +567,7 @@ function AdminDashboard() {
                     <th className="p-3 font-semibold">Speciality</th>
                     <th className="p-3 font-semibold">Experience</th>
                     <th className="p-3 font-semibold">Fees</th>
+                    <th className="p-3 font-semibold">Plan</th>
                     <th className="p-3 font-semibold">Availability</th>
                     <th className="p-3 font-semibold text-right">Actions</th>
                   </tr>
@@ -577,6 +593,11 @@ function AdminDashboard() {
                       <td className="p-3 font-medium text-zinc-900">
                         {currency}
                         {doc.fees}
+                      </td>
+                      <td className="p-3">
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200">
+                          {subscriptionsByDoctorId[doc.id]?.plan || 'FREE'}
+                        </span>
                       </td>
                       <td className="p-3">
                         <span
